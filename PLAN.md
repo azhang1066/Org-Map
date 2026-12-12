@@ -20,10 +20,11 @@
 | `src/relationship.ts` | Kinship labels |
 | `src/gedcom.ts` | GEDCOM import/export, with underscore tags `_GENDER`, `_PART`, `_END`, `_UNLINKED` |
 | `src/dates.ts` | Partial ISO dates (`1932`, `1932-05`, `1932-05-14`) |
+| `src/places.ts` | Place suggestions from the tree; opt-in online lookup via Photon (`photon.komoot.io`), setting in `localStorage` key `kinfold.placeLookup.v1` |
 | `src/exportImage.ts` | PNG and SVG export of the tree on screen |
 | `src/sample.ts` | Fictional 4-generation sample family |
 | `src/App.tsx` | App shell: wires store, layout, menus and panels |
-| `src/components/` | `TreeCanvas`, `PersonCard`, `PersonForm`, `SidePanel`, `SearchBox`, `Menu`, `Dialog`, `Icon` |
+| `src/components/` | `TreeCanvas`, `PersonCard`, `PersonForm`, `PlaceInput`, `SidePanel`, `SearchBox`, `Menu`, `Dialog`, `Icon` |
 | `src/__tests__/` | Vitest suites for layout, relationships and the GEDCOM round trip |
 
 **Key Decisions:**
@@ -31,6 +32,7 @@
 - Plain SVG instead of a canvas or graph library, so cards stay accessible (Tab and Enter) and export as SVG cleanly.
 - ELK's layered algorithm with generations pinned to rows; Kinfold's own code handles partner grouping and connectors.
 - Layout, kinship and GEDCOM logic stay pure and UI-free, so each can be unit-tested on its own.
+- Place fields suggest places already in the tree. Online lookup (Photon, OpenStreetMap data) is off by default and turned on from the place dropdown, because it sends typed text to an outside server. It is the app's only network call and must stay optional.
 - History is whole-tree snapshots (immutable updates), capped at 100.
 
 ## 3. Execution Phases

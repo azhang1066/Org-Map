@@ -148,6 +148,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .search-results li.is-active { background: var(--surface-2); }
 .search-results .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--unknown)); }
 .search-results .search-place { display: block; font-size: 12px; }
+.place-input { position: relative; }
+.place-input input { width: 100%; }
+.place-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px;
+  list-style: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); z-index: 30; max-height: 240px; overflow: auto;
+}
+.place-results li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 7px 9px; border-radius: 6px; cursor: pointer; font-size: 14px;
+}
+.place-results li.is-active { background: var(--surface-2); }
+.place-results li.sep { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; }
+.place-results .place-toggle { color: var(--muted); font-size: 13px; }
 .search-empty { color: var(--muted); cursor: default !important; display: block !important; }
 
 .g-male { --c: var(--male); --cbg: var(--male-bg); }

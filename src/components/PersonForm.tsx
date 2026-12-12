@@ -12,7 +12,9 @@ import {
   type Relation,
 } from '../model';
 import { isValidDate, compareDates } from '../dates';
+import { knownPlaces } from '../places';
 import type { FamilyTree, Gender, PartnerType, Person } from '../types';
+import { PlaceInput } from './PlaceInput';
 
 export type FormMode =
   | { kind: 'edit'; personId: string }
@@ -89,6 +91,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
   const relation = mode.kind === 'add' ? mode.relation : null;
   const anchor = anchorId ? tree.people[anchorId] : null;
   const anchorParents = useMemo(() => (anchorId ? parentsOf(tree, anchorId) : []), [tree, anchorId]);
+  const places = useMemo(() => knownPlaces(tree), [tree]);
   const anchorPartners = useMemo(() => (anchorId ? partnersOf(tree, anchorId) : []), [tree, anchorId]);
 
   const [otherParent, setOtherParent] = useState<string>(() => (anchorId ? (defaultOtherParent(tree, anchorId) ?? '') : ''));
@@ -129,7 +132,15 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
       siblingParents: siblingShare === 'all' ? anchorParents : [siblingShare],
     };
     const err = onSubmit(
-      { ...p, firstName: p.firstName.trim(), lastName: p.lastName.trim(), maidenName: p.maidenName?.trim() },
+      {
+        ...p,
+        firstName: p.firstName.trim(),
+        lastName: p.lastName.trim(),
+        maidenName: p.maidenName?.trim(),
+        birthPlace: p.birthPlace?.trim(),
+        deathPlace: p.deathPlace?.trim(),
+        residence: p.residence?.trim(),
+      },
       opts,
     );
     if (err) setLinkError(err);
@@ -149,7 +160,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
     </div>
   );
 
-  const textInput = (key: 'firstName' | 'lastName' | 'maidenName' | 'birthPlace' | 'deathPlace' | 'residence', autoFocus = false, disabled = false) => (
+  const textInput = (key: 'firstName' | 'lastName' | 'maidenName', autoFocus = false, disabled = false) => (
     <input
       id={id(key)}
       type="text"
@@ -160,6 +171,17 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
       aria-invalid={Boolean(errors[key])}
       aria-describedby={errors[key] ? id(`${key}-err`) : undefined}
       autoComplete="off"
+    />
+  );
+
+  const placeInput = (key: 'birthPlace' | 'deathPlace' | 'residence') => (
+    <PlaceInput
+      id={id(key)}
+      value={p[key] ?? ''}
+      onChange={(v) => set(key, v)}
+      known={places}
+      invalid={Boolean(errors[key])}
+      describedBy={errors[key] ? id(`${key}-err`) : undefined}
     />
   );
 
@@ -205,17 +227,17 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
           </div>
         </fieldset>
         {field('birthDate', 'Birth date', dateInput('birthDate'), 'YYYY, YYYY-MM or YYYY-MM-DD')}
-        {field('birthPlace', 'Birth place', textInput('birthPlace'))}
+        {field('birthPlace', 'Birth place', placeInput('birthPlace'))}
         <div className="field field-wide checkbox-field">
           <label>
             <input type="checkbox" checked={p.living} onChange={(e) => set('living', e.target.checked)} /> Living
           </label>
         </div>
-        {p.living && field('residence', 'Lives in', textInput('residence'), 'Town or city, e.g. Leeds, England')}
+        {p.living && field('residence', 'Lives in', placeInput('residence'), 'Town or city, e.g. Leeds, England')}
         {!p.living && (
           <>
             {field('deathDate', 'Death date', dateInput('deathDate'), 'Must be after the birth date')}
-            {field('deathPlace', 'Death place', textInput('deathPlace'))}
+            {field('deathPlace', 'Death place', placeInput('deathPlace'))}
           </>
         )}
         {p.living && errors.deathDate && <p className="field-error field-wide" role="alert">{errors.deathDate}</p>}

@@ -1,10 +1,10 @@
 import { forwardRef, useId, useMemo, useState } from 'react';
 import { lifespan } from '../dates';
 import { fullName } from '../model';
+import { fold } from '../places';
 import type { FamilyTree, Person } from '../types';
 import { Icon } from './Icon';
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function searchPeople(tree: FamilyTree, query: string, limit = 8): Person[] {
   const terms = fold(query).split(/\s+/).filter(Boolean);
