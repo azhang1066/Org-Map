@@ -92,6 +92,16 @@ describe('GEDCOM round-trip', () => {
     expect(canonical(back)).toEqual(canonical(tree));
   });
 
+  it('preserves the name someone goes by', () => {
+    const tree = upsertPerson(sampleTree(), blankPerson({ id: 'x', firstName: 'Robert', goesBy: 'Bob', lastName: 'Zed' }));
+    const text = exportGedcom(tree);
+    expect(text).toContain('2 NICK Bob');
+    const back = Object.values(importGedcom(text).people).find((p) => p.lastName === 'Zed')!;
+    expect(back.firstName).toBe('Robert');
+    expect(back.goesBy).toBe('Bob');
+    expect(fullName(back)).toBe('Bob Zed');
+  });
+
   it('imports a hand-written file from another program', () => {
     const text = [
       '0 HEAD',

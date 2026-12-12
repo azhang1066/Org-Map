@@ -3,6 +3,7 @@ import {
   blankPerson,
   defaultOtherParent,
   fullName,
+  initials,
   oppositeGender,
   parentsOf,
   partnersOf,
@@ -135,6 +136,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
       {
         ...p,
         firstName: p.firstName.trim(),
+        goesBy: p.goesBy?.trim(),
         lastName: p.lastName.trim(),
         maidenName: p.maidenName?.trim(),
         birthPlace: p.birthPlace?.trim(),
@@ -160,7 +162,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
     </div>
   );
 
-  const textInput = (key: 'firstName' | 'lastName' | 'maidenName', autoFocus = false, disabled = false) => (
+  const textInput = (key: 'firstName' | 'goesBy' | 'lastName' | 'maidenName', autoFocus = false, disabled = false) => (
     <input
       id={id(key)}
       type="text"
@@ -213,6 +215,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
 
       <div className="form-grid">
         {field('firstName', 'First name', textInput('firstName', true))}
+        {field('goesBy', 'Goes by', textInput('goesBy'), 'Shown instead of the first name, e.g. "Bob"')}
         {field('lastName', 'Last name', textInput('lastName'))}
         {field('maidenName', 'Birth surname (if different)', textInput('maidenName'))}
         <fieldset className="field gender-field">
@@ -246,7 +249,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
           <span className="label-like">Photo</span>
           <div className="photo-row">
             <span className={`photo-preview g-${p.gender}`}>
-              {p.photo ? <img src={p.photo} alt="" /> : <span>{(p.firstName[0] ?? '') + (p.lastName[0] ?? '') || '?'}</span>}
+              {p.photo ? <img src={p.photo} alt="" /> : <span>{initials(p)}</span>}
             </span>
             <label className="btn btn-small">
               {p.photo ? 'Replace photo' : 'Choose photo'}

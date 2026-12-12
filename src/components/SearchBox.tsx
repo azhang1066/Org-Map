@@ -11,7 +11,7 @@ export function searchPeople(tree: FamilyTree, query: string, limit = 8): Person
   if (!terms.length) return [];
   return Object.values(tree.people)
     .map((p) => {
-      const hay = fold([p.firstName, p.lastName, p.maidenName ?? '', p.living ? (p.residence ?? '') : ''].join(' '));
+      const hay = fold([p.firstName, p.goesBy ?? '', p.lastName, p.maidenName ?? '', p.living ? (p.residence ?? '') : ''].join(' '));
       if (!terms.every((t) => hay.includes(t))) return null;
       const starts = terms.filter((t) => hay.split(' ').some((w) => w.replace(/^\W+/, '').startsWith(t))).length;
       return { p, score: starts };
@@ -97,6 +97,7 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
               <span className="dot" />
               <span>
                 {fullName(p)}
+                {p.goesBy?.trim() && p.firstName && p.goesBy.trim() !== p.firstName && <small> ({p.firstName})</small>}
                 {p.maidenName && <small> née {p.maidenName}</small>}
                 {p.living && p.residence && <small className="muted search-place">{p.residence}</small>}
               </span>

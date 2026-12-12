@@ -119,6 +119,7 @@ export function exportGedcom(tree: FamilyTree): string {
     lines.push(`0 ${indiRef.get(id)} INDI`);
     lines.push(`1 NAME ${escapeLine(p.firstName)} /${escapeLine(p.lastName)}/`.replace(/\s+\//, ' /'));
     if (p.firstName) lines.push(`2 GIVN ${escapeLine(p.firstName)}`);
+    if (p.goesBy) lines.push(`2 NICK ${escapeLine(p.goesBy)}`);
     if (p.lastName) lines.push(`2 SURN ${escapeLine(p.lastName)}`);
     if (p.maidenName) {
       lines.push(`1 NAME ${escapeLine(p.firstName)} /${escapeLine(p.maidenName)}/`);
@@ -246,6 +247,8 @@ export function importGedcom(text: string): FamilyTree {
     const deat = child(r, 'DEAT');
     const noteParts = kids(r, 'NOTE').map((n) => (/^@[^@]+@$/.test(n.value) ? (notesByRef.get(n.value) ?? '') : fullText(n)));
     const p: Person = { id, firstName: given, lastName: surname, gender, living: !deat };
+    const nick = primary && child(primary, 'NICK')?.value;
+    if (nick) p.goesBy = unescape(nick);
     if (maiden) {
       const mn = parseName(unescape(maiden.value)).surname;
       if (mn && mn !== surname) p.maidenName = mn;

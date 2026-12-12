@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { lifespan } from '../dates';
-import { fullName, initials } from '../model';
+import { displayFirstName, fullName, initials } from '../model';
 import type { Box } from '../layout';
 import type { Person } from '../types';
 
@@ -113,10 +113,10 @@ export const PersonCard = memo(function PersonCard({
           </text>
         )}
         <text className="name" x={70} y={span ? 29 : 33}>
-          {clip(person.firstName || person.lastName || 'Unnamed', 15)}
+          {clip(displayFirstName(person) || person.lastName || 'Unnamed', 15)}
         </text>
         <text className="surname" x={70} y={span ? 46 : 52}>
-          {clip(person.firstName ? person.lastName : '', 17)}
+          {clip(displayFirstName(person) ? person.lastName : '', 17)}
         </text>
         {span && (
           <text className="span" x={70} y={62}>

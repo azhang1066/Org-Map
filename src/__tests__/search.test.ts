@@ -15,6 +15,12 @@ describe('searchPeople', () => {
     expect(names(searchPeople(sampleTree(), 'whitcombe leeds'))).toEqual(['Anna', 'David']);
   });
 
+  it('finds people by the name they go by, and still by first name', () => {
+    const tree = upsertPerson(sampleTree(), blankPerson({ id: 'x', firstName: 'Robert', goesBy: 'Bob', lastName: 'Zed' }));
+    expect(searchPeople(tree, 'bob').map((p) => p.id)).toEqual(['x']);
+    expect(searchPeople(tree, 'robert zed').map((p) => p.id)).toEqual(['x']);
+  });
+
   it('ignores residence for people who have died', () => {
     const tree = upsertPerson(sampleTree(), blankPerson({ id: 'x', firstName: 'Zed', living: false, residence: 'Atlantis' }));
     expect(tree.people.x.residence).toBeUndefined();

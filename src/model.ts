@@ -93,14 +93,19 @@ export function isAncestor(tree: FamilyTree, ancestor: string, id: string): bool
   return false;
 }
 
+/** The first name to show: "Goes by" if set, otherwise the first name. */
+export function displayFirstName(p: Person): string {
+  return p.goesBy?.trim() || p.firstName;
+}
+
 export function fullName(p: Person | undefined): string {
   if (!p) return 'Unknown';
-  const name = [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
+  const name = [displayFirstName(p), p.lastName].filter(Boolean).join(' ').trim();
   return name || 'Unnamed';
 }
 
 export function initials(p: Person): string {
-  const a = p.firstName.trim()[0] ?? '';
+  const a = displayFirstName(p).trim()[0] ?? '';
   const b = p.lastName.trim()[0] ?? '';
   return (a + b).toUpperCase() || '?';
 }
@@ -115,7 +120,7 @@ export type PersonErrors = Partial<Record<keyof Person, string>>;
 
 export function validatePerson(p: Person): PersonErrors {
   const errors: PersonErrors = {};
-  if (!p.firstName.trim() && !p.lastName.trim()) errors.firstName = 'Enter at least a first or last name.';
+  if (!p.firstName.trim() && !p.lastName.trim() && !p.goesBy?.trim()) errors.firstName = 'Enter at least a first or last name.';
   if (!isValidDate(p.birthDate)) errors.birthDate = 'Use YYYY, YYYY-MM or YYYY-MM-DD.';
   if (!isValidDate(p.deathDate)) errors.deathDate = 'Use YYYY, YYYY-MM or YYYY-MM-DD.';
   if (p.birthDate && p.deathDate && parseDate(p.birthDate) && parseDate(p.deathDate)) {

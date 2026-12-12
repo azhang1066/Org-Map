@@ -3,6 +3,8 @@ export type Gender = 'male' | 'female' | 'other' | 'unknown';
 export interface Person {
   id: string;
   firstName: string;
+  /** Name they're known by (nickname); shown instead of firstName when set. */
+  goesBy?: string;
   lastName: string;
   maidenName?: string;
   gender: Gender;

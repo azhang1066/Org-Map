@@ -109,6 +109,9 @@ export function SidePanel({ tree, personId, viewRootId, onClose, onEdit, onSetHo
         </div>
         <div className="panel-title">
           <h2>{fullName(p)}</h2>
+          {p.goesBy?.trim() && p.firstName && p.goesBy.trim() !== p.firstName && (
+            <p className="nee">First name {p.firstName}</p>
+          )}
           {p.maidenName && <p className="nee">née {p.maidenName}</p>}
           <p className="muted">
             {GENDER_LABEL[p.gender]}
