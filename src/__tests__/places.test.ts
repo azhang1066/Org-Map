@@ -40,6 +40,17 @@ describe('formatPhotonPlace', () => {
     expect(formatPhotonPlace({ country: 'France' })).toBeNull();
   });
 
+  it('keeps a city distinct from a state of the same name', () => {
+    expect(formatPhotonPlace({ type: 'city', name: 'New York', state: 'New York', country: 'United States' })).toBe(
+      'New York, New York, United States',
+    );
+    expect(formatPhotonPlace({ type: 'state', name: 'New York', country: 'United States' })).toBe(
+      'New York, United States',
+    );
+    expect(formatPhotonPlace({ type: 'city', name: 'Singapore', country: 'Singapore' })).toBe('Singapore');
+    expect(formatPhotonPlace({ type: 'country', name: 'France', country: 'France' })).toBe('France');
+  });
+
   it('leaves out county and other finer parts', () => {
     const withCounty = { name: 'Leeds', county: 'West Yorkshire', state: 'England', country: 'United Kingdom' };
     expect(formatPhotonPlace(withCounty)).toBe('Leeds, England, United Kingdom');
@@ -48,6 +59,22 @@ describe('formatPhotonPlace', () => {
 
 describe('lookupPlaces', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('offers both New York City and New York State', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          features: [
+            { properties: { type: 'city', name: 'New York', state: 'New York', country: 'United States' } },
+            { properties: { type: 'state', name: 'New York', country: 'United States' } },
+          ],
+        }),
+      })),
+    );
+    expect(await lookupPlaces('new york')).toEqual(['New York, New York, United States', 'New York, United States']);
+  });
 
   it('asks Photon for places only and de-duplicates results', async () => {
     const fetchMock = vi.fn(async () => ({

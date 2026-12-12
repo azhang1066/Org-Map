@@ -76,6 +76,7 @@ export function onLookupSettingChange(cb: () => void): () => void {
 
 interface PhotonProps {
   name?: string;
+  type?: string;
   state?: string;
   country?: string;
 }
@@ -83,14 +84,20 @@ interface PhotonProps {
 /** Only these Photon layers are offered: cities (incl. towns and villages), states and countries. */
 const LOOKUP_LAYERS = ['city', 'state', 'country'];
 
-/** "Leeds, England, United Kingdom": name, state, country, each once, empty parts dropped. */
+/**
+ * "Leeds, England, United Kingdom": a city gets its state and country, a state its
+ * country, a country stands alone. A city keeps its state even when they share a
+ * name ("New York, New York, United States"), so it stays distinct from the state.
+ */
 export function formatPhotonPlace(p: PhotonProps): string | null {
-  if (!p.name) return null;
-  const parts: string[] = [];
-  for (const part of [p.name, p.state, p.country]) {
-    const v = part?.trim();
-    if (v && !parts.some((x) => fold(x) === fold(v))) parts.push(v);
-  }
+  const name = p.name?.trim();
+  if (!name) return null;
+  const state = p.type === 'state' || p.type === 'country' ? undefined : p.state?.trim();
+  const country = p.type === 'country' ? undefined : p.country?.trim();
+  const parts = [name];
+  // A city may repeat its name as its state; otherwise a part already shown is not repeated.
+  if (state && (p.type === 'city' || fold(state) !== fold(name))) parts.push(state);
+  if (country && !parts.some((x) => fold(x) === fold(country))) parts.push(country);
   return parts.join(', ');
 }
 
