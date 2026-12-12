@@ -3,7 +3,7 @@
  * phrased as "<other> is <home>'s ___", e.g. "2nd cousin once removed".
  */
 import { genderWord, parentsOf, partnerLinksOf } from './model';
-import type { FamilyTree, Gender } from './types';
+import type { FamilyTree, Gender, PartnerType } from './types';
 
 export interface Relationship {
   /** Short label, e.g. "half-brother", "2nd cousin once removed", "mother-in-law". */
@@ -139,13 +139,17 @@ function coParentsOnPath(tree: FamilyTree, id: string, anc: string, depth: numbe
   return result;
 }
 
+/** "husband", "ex-wife", "partner"... for someone of gender `g` in a partnership of `type`. */
+function partnerNoun(type: PartnerType, g: Gender): string {
+  if (type === 'married') return genderWord(g, 'husband', 'wife', 'spouse');
+  if (type === 'divorced') return genderWord(g, 'ex-husband', 'ex-wife', 'ex-spouse');
+  return 'partner';
+}
+
 function partnerWord(tree: FamilyTree, homeId: string, otherId: string): string | null {
   const link = partnerLinksOf(tree, homeId).find((l) => l.a === otherId || l.b === otherId);
   if (!link) return null;
-  const g = tree.people[otherId].gender;
-  if (link.type === 'married') return genderWord(g, 'husband', 'wife', 'spouse');
-  if (link.type === 'divorced') return genderWord(g, 'ex-husband', 'ex-wife', 'ex-spouse');
-  return 'partner';
+  return partnerNoun(link.type, tree.people[otherId].gender);
 }
 
 const isSameRel = (b: Blood, up: number, down: number) => b.up === up && b.down === down;
@@ -169,7 +173,8 @@ export function relationship(tree: FamilyTree, homeId: string | null, otherId: s
   if (pw) return { label: pw, kind: 'partner' };
 
   // other is the partner of one of home's blood relatives
-  for (const p of partnerLinksOf(tree, otherId).map((l) => (l.a === otherId ? l.b : l.a))) {
+  for (const link of partnerLinksOf(tree, otherId)) {
+    const p = link.a === otherId ? link.b : link.a;
     const b = bloodRelation(tree, homeId, p);
     if (!b) continue;
     if (b.down === 0 && b.up >= 1) {
@@ -177,17 +182,28 @@ export function relationship(tree: FamilyTree, homeId: string | null, otherId: s
       const term = kinshipTerm(b.up, 0, false, g);
       return { label: `step${term}`.replace('stepgrand', 'step-grand'), kind: 'marriage' };
     }
-    if (isSameRel(b, 0, 1)) return { label: `${genderWord(g, 'son', 'daughter', 'child')}-in-law`, kind: 'marriage' };
-    if (isSameRel(b, 1, 1)) return { label: `${genderWord(g, 'brother', 'sister', 'sibling')}-in-law`, kind: 'marriage' };
+    if (isSameRel(b, 0, 1) || isSameRel(b, 1, 1)) {
+      // "in-law" only for a marriage; otherwise e.g. "son's partner", "sister's ex-husband".
+      if (link.type === 'married') {
+        const base = b.up === 0 ? genderWord(g, 'son', 'daughter', 'child') : genderWord(g, 'brother', 'sister', 'sibling');
+        return { label: `${base}-in-law`, kind: 'marriage' };
+      }
+      const rel = kinshipTerm(b.up, b.down, b.half, tree.people[p].gender);
+      return { label: `${rel}'s ${partnerNoun(link.type, g)}`, kind: 'marriage' };
+    }
     return { label: `${kinshipTerm(b.up, b.down, false, g)} by marriage`, kind: 'marriage' };
   }
 
   // other is a blood relative of one of home's partners
-  for (const p of partnerLinksOf(tree, homeId).map((l) => (l.a === homeId ? l.b : l.a))) {
+  for (const link of partnerLinksOf(tree, homeId)) {
+    const p = link.a === homeId ? link.b : link.a;
     const b = bloodRelation(tree, p, otherId);
     if (!b) continue;
-    if (isSameRel(b, 1, 0)) return { label: `${genderWord(g, 'father', 'mother', 'parent')}-in-law`, kind: 'marriage' };
-    if (isSameRel(b, 1, 1)) return { label: `${genderWord(g, 'brother', 'sister', 'sibling')}-in-law`, kind: 'marriage' };
+    if (isSameRel(b, 1, 0) || isSameRel(b, 1, 1)) {
+      // "in-law" only for a marriage; otherwise e.g. "partner's mother", "ex-wife's brother".
+      if (link.type === 'married') return { label: `${kinshipTerm(b.up, b.down, false, g)}-in-law`, kind: 'marriage' };
+      return { label: `${partnerNoun(link.type, tree.people[p].gender)}'s ${kinshipTerm(b.up, b.down, b.half, g)}`, kind: 'marriage' };
+    }
     if (isSameRel(b, 0, 1)) return { label: `step${genderWord(g, 'son', 'daughter', 'child')}`, kind: 'marriage' };
     return { label: `partner's ${kinshipTerm(b.up, b.down, b.half, g)}`, kind: 'marriage' };
   }

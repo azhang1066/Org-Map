@@ -68,10 +68,23 @@ describe('relationship (sample family)', () => {
     expect(rel(tree, 'daniel', 'david')).toBe('father-in-law');
     expect(rel(tree, 'daniel', 'james')).toBe('brother-in-law');
     expect(rel(tree, 'david', 'daniel')).toBe('son-in-law');
-    expect(rel(tree, 'emily', 'sophie')).toBe('sister-in-law');
+    // James and Sophie are partners, not married, so no "in-law".
+    expect(rel(tree, 'emily', 'sophie')).toBe("brother's partner");
+    expect(rel(tree, 'sophie', 'emily')).toBe("partner's sister");
+    expect(rel(tree, 'sophie', 'david')).toBe("partner's father");
     expect(rel(tree, 'emily', 'raj')).toBe('uncle by marriage');
     expect(rel(tree, 'priya', 'gary')).toBe('stepfather');
     expect(rel(tree, 'raj', 'liam')).toBe('stepson');
+  });
+
+  it('only uses in-law terms for marriages', () => {
+    // Susan divorced Gary: he is her parents' ex-son-in-law, not a son-in-law.
+    expect(rel(tree, 'harold', 'gary')).toBe("daughter's ex-husband");
+    expect(rel(tree, 'gary', 'harold')).toBe("ex-wife's father");
+    let t = sampleTree();
+    t = { ...t, partners: t.partners.map((l) => (l.id === 'u_js' ? { ...l, type: 'married' as const } : l)) };
+    expect(rel(t, 'emily', 'sophie')).toBe('sister-in-law');
+    expect(rel(t, 'sophie', 'david')).toBe('father-in-law');
   });
 
   it('builds a 2nd cousin once removed', () => {
