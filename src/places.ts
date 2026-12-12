@@ -76,17 +76,18 @@ export function onLookupSettingChange(cb: () => void): () => void {
 
 interface PhotonProps {
   name?: string;
-  city?: string;
-  county?: string;
   state?: string;
   country?: string;
 }
 
-/** "Leeds, West Yorkshire, England, United Kingdom" → distinct, non-empty parts in order. */
+/** Only these Photon layers are offered: cities (incl. towns and villages), states and countries. */
+const LOOKUP_LAYERS = ['city', 'state', 'country'];
+
+/** "Leeds, England, United Kingdom": name, state, country, each once, empty parts dropped. */
 export function formatPhotonPlace(p: PhotonProps): string | null {
   if (!p.name) return null;
   const parts: string[] = [];
-  for (const part of [p.name, p.city, p.county, p.state, p.country]) {
+  for (const part of [p.name, p.state, p.country]) {
     const v = part?.trim();
     if (v && !parts.some((x) => fold(x) === fold(v))) parts.push(v);
   }
@@ -104,7 +105,7 @@ export async function lookupPlaces(query: string, signal?: AbortSignal, limit = 
   const url = new URL(`https://${LOOKUP_HOST}/api/`);
   url.searchParams.set('q', q);
   url.searchParams.set('limit', String(limit));
-  url.searchParams.set('osm_tag', 'place');
+  for (const layer of LOOKUP_LAYERS) url.searchParams.append('layer', layer);
   const lang = (navigator.language || '').slice(0, 2);
   if (['en', 'de', 'fr'].includes(lang)) url.searchParams.set('lang', lang);
   const res = await fetch(url, { signal });

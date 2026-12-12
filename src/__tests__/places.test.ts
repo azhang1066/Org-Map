@@ -31,14 +31,18 @@ describe('suggestPlaces', () => {
 });
 
 describe('formatPhotonPlace', () => {
-  it('joins distinct parts in order', () => {
-    expect(formatPhotonPlace({ name: 'Leeds', county: 'West Yorkshire', state: 'England', country: 'United Kingdom' })).toBe(
-      'Leeds, West Yorkshire, England, United Kingdom',
+  it('joins city, state and country, each once', () => {
+    expect(formatPhotonPlace({ name: 'Leeds', state: 'England', country: 'United Kingdom' })).toBe(
+      'Leeds, England, United Kingdom',
     );
-    expect(formatPhotonPlace({ name: 'Paris', city: 'Paris', state: 'Ile-de-France', country: 'France' })).toBe(
-      'Paris, Ile-de-France, France',
-    );
+    expect(formatPhotonPlace({ name: 'Bavaria', state: 'Bavaria', country: 'Germany' })).toBe('Bavaria, Germany');
+    expect(formatPhotonPlace({ name: 'France', country: 'France' })).toBe('France');
     expect(formatPhotonPlace({ country: 'France' })).toBeNull();
+  });
+
+  it('leaves out county and other finer parts', () => {
+    const withCounty = { name: 'Leeds', county: 'West Yorkshire', state: 'England', country: 'United Kingdom' };
+    expect(formatPhotonPlace(withCounty)).toBe('Leeds, England, United Kingdom');
   });
 });
 
@@ -61,7 +65,8 @@ describe('lookupPlaces', () => {
     const url = new URL(String((fetchMock.mock.calls[0] as unknown[])[0]));
     expect(url.host).toBe('photon.komoot.io');
     expect(url.searchParams.get('q')).toBe('york');
-    expect(url.searchParams.get('osm_tag')).toBe('place');
+    expect(url.searchParams.getAll('layer')).toEqual(['city', 'state', 'country']);
+    expect(url.searchParams.has('osm_tag')).toBe(false);
 
     await lookupPlaces('York '); // cached: same query once trimmed and folded
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -32,7 +32,7 @@
 - Plain SVG instead of a canvas or graph library, so cards stay accessible (Tab and Enter) and export as SVG cleanly.
 - ELK's layered algorithm with generations pinned to rows; Kinfold's own code handles partner grouping and connectors.
 - Layout, kinship and GEDCOM logic stay pure and UI-free, so each can be unit-tested on its own.
-- Place fields suggest places already in the tree. Online lookup (Photon, OpenStreetMap data) is off by default and turned on from the place dropdown, because it sends typed text to an outside server. It is the app's only network call and must stay optional.
+- Place fields suggest places already in the tree. Online lookup (Photon, OpenStreetMap data) offers only cities, states and countries, labelled "City, State, Country"; it is off by default and turned on from the place dropdown, because it sends typed text to an outside server. It is the app's only network call and must stay optional.
 - History is whole-tree snapshots (immutable updates), capped at 100.
 
 ## 3. Execution Phases
