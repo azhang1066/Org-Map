@@ -12,6 +12,8 @@ export interface Person {
   deathDate?: string;
   deathPlace?: string;
   living: boolean;
+  /** Where the person currently lives (living people only). */
+  residence?: string;
   /** Data URL. */
   photo?: string;
   notes?: string;

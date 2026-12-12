@@ -128,6 +128,7 @@ export function exportGedcom(tree: FamilyTree): string {
     if (p.gender === 'other') lines.push('1 _GENDER other');
     lines.push(...event('BIRT', p.birthDate, p.birthPlace));
     if (!p.living) lines.push(...event('DEAT', p.deathDate, p.deathPlace, true));
+    if (p.living && p.residence) lines.push(...event('RESI', undefined, p.residence));
     if (p.notes) lines.push(...textLines(1, 'NOTE', p.notes));
     for (const f of fams) {
       if (f.children.includes(id)) lines.push(`1 FAMC ${f.ref}`);
@@ -257,6 +258,9 @@ export function importGedcom(text: string): FamilyTree {
     if (dd) p.deathDate = dd;
     const dp = deat && child(deat, 'PLAC')?.value;
     if (dp) p.deathPlace = unescape(dp);
+    // The last RESI with a place is taken as the current residence.
+    const resi = kids(r, 'RESI').map((n) => child(n, 'PLAC')?.value).filter(Boolean).pop();
+    if (resi && p.living) p.residence = unescape(resi);
     const notes = noteParts.filter(Boolean).join('\n\n');
     if (notes) p.notes = notes;
     people[id] = p;

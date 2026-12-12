@@ -149,7 +149,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
     </div>
   );
 
-  const textInput = (key: 'firstName' | 'lastName' | 'maidenName' | 'birthPlace' | 'deathPlace', autoFocus = false, disabled = false) => (
+  const textInput = (key: 'firstName' | 'lastName' | 'maidenName' | 'birthPlace' | 'deathPlace' | 'residence', autoFocus = false, disabled = false) => (
     <input
       id={id(key)}
       type="text"
@@ -211,6 +211,7 @@ export function PersonForm({ tree, mode, onSubmit, onCancel }: Props) {
             <input type="checkbox" checked={p.living} onChange={(e) => set('living', e.target.checked)} /> Living
           </label>
         </div>
+        {p.living && field('residence', 'Lives in', textInput('residence'), 'Town or city, e.g. Leeds, England')}
         {!p.living && (
           <>
             {field('deathDate', 'Death date', dateInput('deathDate'), 'Must be after the birth date')}

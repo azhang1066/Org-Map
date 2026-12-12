@@ -108,6 +108,10 @@ describe('GEDCOM round-trip', () => {
       '0 @P2@ INDI',
       '1 NAME Mary /Jones/',
       '1 SEX F',
+      '1 RESI',
+      '2 PLAC Swansea',
+      '1 RESI',
+      '2 PLAC Cardiff',
       '0 @P3@ INDI',
       '1 NAME Thomas /Smith/',
       '1 SEX M',
@@ -126,6 +130,7 @@ describe('GEDCOM round-trip', () => {
     const byName = Object.fromEntries(Object.values(tree.people).map((p) => [p.firstName, p]));
     expect(byName.John).toMatchObject({ lastName: 'Smith', gender: 'male', birthDate: '1850', birthPlace: 'Bristol', deathDate: '1910-01-03', living: false });
     expect(byName.Mary.living).toBe(true);
+    expect(byName.Mary.residence).toBe('Cardiff');
     expect(byName.Thomas.notes).toBe('A shared note\non two lines');
     expect(tree.partners).toHaveLength(1);
     expect(tree.partners[0]).toMatchObject({ type: 'married', startDate: '1875' });

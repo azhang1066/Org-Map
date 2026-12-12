@@ -150,6 +150,8 @@ export function upsertPerson(tree: FamilyTree, person: Person): FamilyTree {
   if (clean.living) {
     delete clean.deathDate;
     delete clean.deathPlace;
+  } else {
+    delete clean.residence;
   }
   for (const key of Object.keys(clean) as (keyof Person)[]) {
     if (clean[key] === '' && key !== 'firstName' && key !== 'lastName') delete clean[key];

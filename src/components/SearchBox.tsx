@@ -11,9 +11,9 @@ export function searchPeople(tree: FamilyTree, query: string, limit = 8): Person
   if (!terms.length) return [];
   return Object.values(tree.people)
     .map((p) => {
-      const hay = fold([p.firstName, p.lastName, p.maidenName ?? ''].join(' '));
+      const hay = fold([p.firstName, p.lastName, p.maidenName ?? '', p.living ? (p.residence ?? '') : ''].join(' '));
       if (!terms.every((t) => hay.includes(t))) return null;
-      const starts = terms.filter((t) => hay.split(' ').some((w) => w.startsWith(t))).length;
+      const starts = terms.filter((t) => hay.split(' ').some((w) => w.replace(/^\W+/, '').startsWith(t))).length;
       return { p, score: starts };
     })
     .filter((x): x is { p: Person; score: number } => Boolean(x))
@@ -47,8 +47,8 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
       <input
         ref={ref}
         type="search"
-        placeholder="Find a person…"
-        aria-label="Find a person by name"
+        placeholder="Find a person or place…"
+        aria-label="Find a person by name or where they live"
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls={listId}
@@ -98,6 +98,7 @@ export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox(
               <span>
                 {fullName(p)}
                 {p.maidenName && <small> née {p.maidenName}</small>}
+                {p.living && p.residence && <small className="muted search-place">{p.residence}</small>}
               </span>
               <small className="muted">{lifespan(p.birthDate, p.deathDate, p.living)}</small>
             </li>

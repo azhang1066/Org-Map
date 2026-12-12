@@ -97,6 +97,7 @@ export function SidePanel({ tree, personId, viewRootId, onClose, onEdit, onSetHo
 
   const facts: [string, string | undefined][] = [
     ['Born', [formatDate(p.birthDate), p.birthPlace].filter(Boolean).join(' · ') || undefined],
+    ['Lives in', p.living ? p.residence : undefined],
     ['Died', p.living ? undefined : [formatDate(p.deathDate), p.deathPlace].filter(Boolean).join(' · ') || 'Date unknown'],
   ];
 

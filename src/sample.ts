@@ -58,13 +58,14 @@ export function sampleTree(): FamilyTree {
 
   // Generation 2
   add('peggy', 'Margaret', 'Whitcombe', 'female', '1954-04-09', 'Harrogate, England', undefined, {
+    residence: 'Harrogate, England',
     notes: 'Known as Peggy. Retired librarian; keeps the family photo albums.',
   });
-  add('david', 'David', 'Whitcombe', 'male', '1957-01-30', 'Harrogate, England');
-  add('susan', 'Susan', 'Mehta', 'female', '1961-10-05', 'Harrogate, England', undefined, { maidenName: 'Whitcombe' });
+  add('david', 'David', 'Whitcombe', 'male', '1957-01-30', 'Harrogate, England', undefined, { residence: 'Leeds, England' });
+  add('susan', 'Susan', 'Mehta', 'female', '1961-10-05', 'Harrogate, England', undefined, { maidenName: 'Whitcombe', residence: 'Leicester, England' });
   kids(['harold', 'edith'], 'peggy', 'david', 'susan');
 
-  add('anna', 'Anna', 'Whitcombe', 'female', '1958-12-12', 'Bradford, England', undefined, { maidenName: 'Kowalczyk' });
+  add('anna', 'Anna', 'Whitcombe', 'female', '1958-12-12', 'Bradford, England', undefined, { maidenName: 'Kowalczyk', residence: 'Leeds, England' });
   add('piotr', 'Piotr', 'Kowalczyk', 'male', '1962-05-21', 'Bradford, England', ['2020-11-08', 'Leeds, England']);
   kids(['tomasz', 'irena'], 'anna', 'piotr');
 
@@ -80,9 +81,10 @@ export function sampleTree(): FamilyTree {
   // Generation 3
   add('emily', 'Emily', 'Okoye', 'female', '1984-06-17', 'Leeds, England', undefined, {
     maidenName: 'Whitcombe',
+    residence: 'Manchester, England',
     notes: 'Paediatric nurse. Started this family tree in 2021.',
   });
-  add('james', 'James', 'Whitcombe', 'male', '1987-11-23', 'Leeds, England');
+  add('james', 'James', 'Whitcombe', 'male', '1987-11-23', 'Leeds, England', undefined, { residence: 'Lyon, France' });
   kids(['david', 'anna'], 'emily', 'james');
   add('liam', 'Liam', 'Holt', 'male', '1985-02-08', 'Harrogate, England');
   kids(['gary', 'susan'], 'liam');
@@ -92,7 +94,7 @@ export function sampleTree(): FamilyTree {
   kids(['piotr', 'claire'], 'marek');
 
   add('daniel', 'Daniel', 'Okoye', 'male', '1983-01-19', 'Manchester, England');
-  add('sophie', 'Sophie', 'Laurent', 'female', '1988-07-02', 'Lyon, France');
+  add('sophie', 'Sophie', 'Laurent', 'female', '1988-07-02', 'Lyon, France', undefined, { residence: 'Lyon, France' });
   couple('u_ed', 'emily', 'daniel', 'married', '2010-08-21');
   couple('u_js', 'james', 'sophie', 'partner', '2016');
 

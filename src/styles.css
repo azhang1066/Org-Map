@@ -147,6 +147,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .search-results li.is-active { background: var(--surface-2); }
 .search-results .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--unknown)); }
+.search-results .search-place { display: block; font-size: 12px; }
 .search-empty { color: var(--muted); cursor: default !important; display: block !important; }
 
 .g-male { --c: var(--male); --cbg: var(--male-bg); }
