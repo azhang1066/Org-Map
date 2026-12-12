@@ -7,6 +7,7 @@ import { SearchBox } from './components/SearchBox';
 import { SidePanel } from './components/SidePanel';
 import { TreeCanvas, type TreeCanvasHandle } from './components/TreeCanvas';
 import type { QuickRelation } from './components/PersonCard';
+import { useFileSave } from './fileSave';
 import { buildStandaloneSvg, downloadBlob, downloadText, svgToPngBlob } from './exportImage';
 import { exportGedcom, importGedcom } from './gedcom';
 import { layoutTree, visibleGenerations, type TreeLayout } from './layout';
@@ -38,8 +39,9 @@ function isTypingTarget(el: EventTarget | null) {
   return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
 }
 
-export default function App() {
-  const { tree, commit, undo, redo, canUndo, canRedo } = useFamilyStore();
+export default function App({ initialTree }: { initialTree: FamilyTree }) {
+  const { tree, commit, undo, redo, canUndo, canRedo, saveFailed } = useFamilyStore(initialTree);
+  const file = useFileSave(tree, (next, name) => replaceTree(next, `Opened ${name}. Changes are saved to it automatically.`));
   const [selectedRaw, setSelected] = useState<string | null>(null);
   const [viewRootRaw, setViewRoot] = useState<string | null>(tree.homeId);
   const [up, setUp] = useState(3);
@@ -190,6 +192,14 @@ export default function App() {
     }
   };
 
+  const onFileAction = async (action: () => Promise<boolean>, done: string) => {
+    try {
+      if ((await action()) && done) setToast(done);
+    } catch (err) {
+      setToast(`Could not use the file: ${(err as Error).message}`);
+    }
+  };
+
   const exportImage = async (kind: 'svg' | 'png') => {
     const svg = canvas.current?.svg();
     if (!svg || !layout) return;
@@ -234,9 +244,17 @@ export default function App() {
   const count = Object.keys(tree.people).length;
   const visibleCount = layout ? Object.keys(layout.boxes).length : 0;
 
+  const linked = file.status.kind !== 'off';
   const menuItems = useMemo(
     () => [
-      { label: 'Export JSON', onSelect: () => downloadText(JSON.stringify(tree, null, 2), `family-tree-${today()}.json`, 'application/json') },
+      ...(file.supported
+        ? [
+            { label: linked ? 'Save to a different file…' : 'Save to file…', onSelect: () => onFileAction(file.saveAs, 'Saving to the file from now on.') },
+            { label: 'Open file…', onSelect: () => onFileAction(file.open, '') },
+            ...(linked ? [{ label: 'Stop saving to file', onSelect: () => { void file.unlink(); setToast('Stopped saving to the file. The file is unchanged.'); } }] : []),
+          ]
+        : []),
+      { label: 'Export JSON', onSelect: () => downloadText(JSON.stringify(tree, null, 2), `family-tree-${today()}.json`, 'application/json'), separatorBefore: file.supported },
       { label: 'Import JSON…', onSelect: () => { importKind.current = 'json'; fileInput.current!.accept = '.json,application/json'; fileInput.current!.click(); } },
       { label: 'Export GEDCOM (.ged)', onSelect: () => downloadText(exportGedcom(tree), `family-tree-${today()}.ged`, 'text/vnd.familysearch.gedcom'), separatorBefore: true },
       { label: 'Import GEDCOM…', onSelect: () => { importKind.current = 'gedcom'; fileInput.current!.accept = '.ged,.gedcom,text/plain'; fileInput.current!.click(); } },
@@ -245,8 +263,32 @@ export default function App() {
       { label: 'Load sample family', onSelect: () => setConfirm({ kind: 'sample' }), separatorBefore: true },
       { label: 'Start new tree…', onSelect: () => setConfirm({ kind: 'new' }), danger: true },
     ],
-    [tree, layout],
+    [tree, layout, file.supported, file.status.kind],
   );
+
+  const st = file.status;
+  const storageNote = saveFailed ? (
+    <span className="save-status warn">Couldn't save in this browser. {file.supported ? 'Save to a file' : 'Export JSON'} to keep your changes.</span>
+  ) : null;
+  const fileNote =
+    st.kind === 'saved' || st.kind === 'saving' ? (
+      <span className="save-status" title="Every change is saved to this file">Autosaving to <strong>{st.name}</strong></span>
+    ) : st.kind === 'reconnect' ? (
+      <span className="save-status warn">
+        Not saving to <strong>{st.name}</strong> ·{' '}
+        <button type="button" className="linkish" onClick={() => void file.reconnect()}>Reconnect</button>
+      </span>
+    ) : st.kind === 'error' ? (
+      <span className="save-status warn">
+        Couldn't save to <strong>{st.name}</strong>: {st.message} ·{' '}
+        <button type="button" className="linkish" onClick={() => onFileAction(file.saveAs, 'Saving to the file from now on.')}>Choose a file</button>
+      </span>
+    ) : st.kind === 'off' && file.supported && count > 0 ? (
+      <span className="save-status muted">
+        Saved in this browser only ·{' '}
+        <button type="button" className="linkish" onClick={() => onFileAction(file.saveAs, 'Saving to the file from now on.')}>Save to file</button>
+      </span>
+    ) : null;
 
   return (
     <div className={`app${selectedId ? ' has-panel' : ''}`}>
@@ -300,8 +342,11 @@ export default function App() {
         ) : (
           <span>{home ? <>Home: <strong>{fullName(home)}</strong></> : 'No home person'}</span>
         )}
-        <span className="muted">
-          {visibleCount} of {count} {count === 1 ? 'person' : 'people'} shown
+        <span className="subbar-right">
+          {storageNote ?? fileNote}
+          <span className="muted">
+            {visibleCount} of {count} {count === 1 ? 'person' : 'people'} shown
+          </span>
         </span>
       </div>
 
@@ -380,10 +425,16 @@ export default function App() {
       <ConfirmDialog
         open={confirm?.kind === 'new'}
         title="Start a new tree?"
-        message={<p>This clears the current tree ({count} people). Export it first if you want a copy. You can also undo with Ctrl+Z.</p>}
+        message={
+          <p>
+            This clears the current tree ({count} people).{' '}
+            {linked ? 'Kinfold stops saving to the file, so it keeps the current tree.' : 'Export it first if you want a copy.'} You can also undo with Ctrl+Z.
+          </p>
+        }
         confirmLabel="Start new tree"
         danger
         onConfirm={() => {
+          if (linked) void file.unlink();
           setConfirm(null);
           setSelected(null);
           setForm({ kind: 'first' });
@@ -393,14 +444,40 @@ export default function App() {
       <ConfirmDialog
         open={confirm?.kind === 'sample'}
         title="Load the sample family?"
-        message={<p>This replaces the current tree with the fictional Whitcombe–Kowalczyk family. You can undo with Ctrl+Z.</p>}
+        message={
+          <p>
+            This replaces the current tree with the fictional Whitcombe–Kowalczyk family.{' '}
+            {linked && 'Kinfold stops saving to the file, so it keeps the current tree. '}You can undo with Ctrl+Z.
+          </p>
+        }
         confirmLabel="Load sample"
         onConfirm={() => {
+          if (linked) void file.unlink();
           setConfirm(null);
           replaceTree(sampleTree(), 'Loaded the sample family.');
         }}
         onCancel={() => setConfirm(null)}
       />
+
+      <Dialog open={st.kind === 'conflict'} title="The file changed" onClose={() => { void file.unlink(); setToast('Stopped saving to the file. The file is unchanged.'); }} className="dialog-sm">
+        <div className="dialog-body">
+          <h2>The file changed</h2>
+          <div className="confirm-message">
+            <p>
+              <strong>{st.kind === 'conflict' ? st.name : ''}</strong> was changed outside Kinfold since it was last saved here, perhaps
+              on another device. Which version do you want to keep?
+            </p>
+          </div>
+          <div className="dialog-actions">
+            <button type="button" className="btn" onClick={() => void file.resolveConflict('mine')}>
+              Keep this browser's tree
+            </button>
+            <button type="button" className="btn btn-primary" autoFocus onClick={() => void file.resolveConflict('file')}>
+              Load the file
+            </button>
+          </div>
+        </div>
+      </Dialog>
 
       <input
         ref={fileInput}

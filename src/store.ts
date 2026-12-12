@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useReducer } from 'react';
-import { normalizeTree } from './model';
-import { sampleTree } from './sample';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { requestPersistence, saveTree } from './persist';
 import type { FamilyTree } from './types';
 
-const STORAGE_KEY = 'kinfold.tree.v1';
 const HISTORY_LIMIT = 100;
 
 interface HistoryState {
@@ -32,32 +30,34 @@ function reducer(state: HistoryState, action: Action): HistoryState {
   }
 }
 
-function loadInitial(): FamilyTree {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return normalizeTree(JSON.parse(raw));
-  } catch {
-    // fall through to the sample
-  }
-  return sampleTree();
-}
-
-export function useFamilyStore() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => ({ tree: loadInitial(), past: [], future: [] }));
+/** The tree with undo/redo, saved to IndexedDB (debounced) on every change. `initial` comes from `loadTree()`. */
+export function useFamilyStore(initial: FamilyTree) {
+  const [state, dispatch] = useReducer(reducer, initial, (tree) => ({ tree, past: [], future: [] }));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const askedPersist = useRef(false);
 
   useEffect(() => {
+    if (state.tree === initial) return; // nothing new to save yet
     const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tree));
-      } catch {
-        // Quota exceeded (large photos). The in-memory tree still works; export JSON to keep it.
-        console.warn('Could not save to localStorage');
-      }
+      saveTree(state.tree).then(
+        () => setSaveFailed(false),
+        (err) => {
+          // Quota exceeded or storage blocked. The in-memory tree still works; a file or JSON export keeps it.
+          console.warn('Could not save to IndexedDB', err);
+          setSaveFailed(true);
+        },
+      );
     }, 250);
     return () => clearTimeout(t);
-  }, [state.tree]);
+  }, [state.tree, initial]);
 
-  const commit = useCallback((tree: FamilyTree) => dispatch({ type: 'commit', tree }), []);
+  const commit = useCallback((tree: FamilyTree) => {
+    dispatch({ type: 'commit', tree });
+    if (!askedPersist.current) {
+      askedPersist.current = true;
+      void requestPersistence();
+    }
+  }, []);
   const undo = useCallback(() => dispatch({ type: 'undo' }), []);
   const redo = useCallback(() => dispatch({ type: 'redo' }), []);
 
@@ -68,5 +68,7 @@ export function useFamilyStore() {
     redo,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
+    /** The last save to browser storage failed. */
+    saveFailed,
   };
 }
