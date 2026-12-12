@@ -1,0 +1,109 @@
+import { forwardRef, useId, useMemo, useState } from 'react';
+import { lifespan } from '../dates';
+import { fullName } from '../model';
+import type { FamilyTree, Person } from '../types';
+import { Icon } from './Icon';
+
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export function searchPeople(tree: FamilyTree, query: string, limit = 8): Person[] {
+  const terms = fold(query).split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return Object.values(tree.people)
+    .map((p) => {
+      const hay = fold([p.firstName, p.lastName, p.maidenName ?? ''].join(' '));
+      if (!terms.every((t) => hay.includes(t))) return null;
+      const starts = terms.filter((t) => hay.split(' ').some((w) => w.startsWith(t))).length;
+      return { p, score: starts };
+    })
+    .filter((x): x is { p: Person; score: number } => Boolean(x))
+    .sort((a, b) => b.score - a.score || fullName(a.p).localeCompare(fullName(b.p)))
+    .slice(0, limit)
+    .map((x) => x.p);
+}
+
+interface Props {
+  tree: FamilyTree;
+  onPick: (id: string) => void;
+}
+
+export const SearchBox = forwardRef<HTMLInputElement, Props>(function SearchBox({ tree, onPick }, ref) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const results = useMemo(() => searchPeople(tree, q), [tree, q]);
+
+  const pick = (p: Person | undefined) => {
+    if (!p) return;
+    onPick(p.id);
+    setQ('');
+    setOpen(false);
+  };
+
+  return (
+    <div className="search" role="search">
+      <Icon name="search" size={16} />
+      <input
+        ref={ref}
+        type="search"
+        placeholder="Find a person…"
+        aria-label="Find a person by name"
+        role="combobox"
+        aria-expanded={open && results.length > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={open && results[active] ? `${listId}-${results[active].id}` : undefined}
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setActive(0);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive((a) => Math.min(a + 1, results.length - 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            pick(results[active]);
+          } else if (e.key === 'Escape') {
+            setQ('');
+            setOpen(false);
+          }
+        }}
+      />
+      {open && q && (
+        <ul className="search-results" id={listId} role="listbox">
+          {results.length === 0 && <li className="search-empty">No one matches “{q}”.</li>}
+          {results.map((p, i) => (
+            <li
+              key={p.id}
+              id={`${listId}-${p.id}`}
+              role="option"
+              aria-selected={i === active}
+              className={`g-${p.gender}${i === active ? ' is-active' : ''}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(p);
+              }}
+              onMouseEnter={() => setActive(i)}
+            >
+              <span className="dot" />
+              <span>
+                {fullName(p)}
+                {p.maidenName && <small> née {p.maidenName}</small>}
+              </span>
+              <small className="muted">{lifespan(p.birthDate, p.deathDate, p.living)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+});
