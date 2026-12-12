@@ -2,17 +2,17 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { requestPersistence, saveTree } from './persist';
 import type { FamilyTree } from './types';
 
-const HISTORY_LIMIT = 100;
+export const HISTORY_LIMIT = 100;
 
-interface HistoryState {
+export interface HistoryState {
   tree: FamilyTree;
   past: FamilyTree[];
   future: FamilyTree[];
 }
 
-type Action = { type: 'commit'; tree: FamilyTree } | { type: 'undo' } | { type: 'redo' };
+export type Action = { type: 'commit'; tree: FamilyTree } | { type: 'undo' } | { type: 'redo' };
 
-function reducer(state: HistoryState, action: Action): HistoryState {
+export function reducer(state: HistoryState, action: Action): HistoryState {
   switch (action.type) {
     case 'commit':
       if (action.tree === state.tree) return state;

@@ -35,7 +35,7 @@
 | `src/sample.ts` | Fictional 4-generation sample family |
 | `src/App.tsx` | App shell: wires store, layout, menus and panels |
 | `src/components/` | `TreeCanvas`, `PersonCard`, `PersonForm` (incl. `resizePhoto`), `PlaceInput`, `SidePanel`, `SearchBox`, `Menu`, `Dialog`, `Icon` |
-| `src/__tests__/` | Vitest suites for layout, relationships, the GEDCOM round trip, places and search |
+| `src/__tests__/` | Vitest suites for layout, relationships, the GEDCOM round trip, places, search, `model.ts`, the `store.ts` reducer, `dates.ts`, and `PlaceInput` (jsdom) |
 
 **Planned files:**
 | File | Role |
@@ -74,24 +74,19 @@
 - History is whole-tree snapshots (immutable updates), capped at 100, kept per browser session.
 
 ## 3. Execution Phases
-### Phase 1: Test coverage (safety net for the store rewrite)
-- [ ] Add Vitest suites for `model.ts` (mutations, `normalizeTree`, `validatePerson`), the `store.ts` reducer (undo/redo, history cap) and `dates.ts`.
-- [ ] Add a `PlaceInput` test for the lookup toggle and its aborted requests.
-- [ ] **Verify:** `npm test` all passing.
-
-### Phase 2: Supabase project and schema
+### Phase 1: Supabase project and schema
 - [ ] Create the Supabase project; add `@supabase/supabase-js` (approved runtime dependency) and the Supabase CLI (`npx supabase`, dev only).
 - [ ] Write the migration: tables, FKs with cascade, `version` / `updated_at` triggers, RLS policies, `create_tree`, `accept_invite`, the private `photos` bucket and its policies.
 - [ ] Add `src/supabase.ts` and `.env.example` (URL and anon key only; the service key never goes in the client or the repo).
 - [ ] **Verify:** `npx supabase db reset` applies cleanly on a local stack (needs Docker); a SQL or script test with two users shows user B can't read, write or upload to user A's tree until B accepts an invite.
 
-### Phase 3: Sign-in and tree picker
+### Phase 2: Sign-in and tree picker
 - [ ] `SignIn`: email sign-in link (Supabase Auth); sign-out in the File menu; keep the session across reloads.
 - [ ] `TreePicker`: list the person's trees, create one (empty or sample), rename, delete (creator only); open the last-used tree on start.
 - [ ] `remote.ts`: load a tree's rows into a `FamilyTree`; the home person comes from `tree_members`.
 - [ ] **Verify:** sign in on two browsers as different users; each sees only their own trees; reload keeps the session.
 
-### Phase 4: Saving edits to the server
+### Phase 3: Saving edits to the server
 - [ ] `diffTrees(prev, next)` in `sync.ts` with unit tests: add, edit and delete a person; add and remove parent and partner links; delete a person with links (one delete, links cascade); undo and redo.
 - [ ] `useFamilyStore` sends the operations for each commit, undo and redo, in order, one batch at a time; `setHome` writes `tree_members.home_person_id`.
 - [ ] Version check on `people` and `partners` updates; on a mismatch, a dialog shows "theirs" and "yours" and the person picks one.
@@ -99,35 +94,35 @@
 - [ ] Add a "Reload" button in the subbar that fetches the tree again (asks first if anything is unsaved).
 - [ ] **Verify:** `npm test`; two browsers on one tree: an edit in A shows in B after Reload; editing the same person in both raises the dialog in the later one; going offline in dev tools shows Retry and nothing is lost when it comes back.
 
-### Phase 5: Photos in storage
+### Phase 4: Photos in storage
 - [ ] Replace `Person.photo` (data URL) with `photoPath`; `resizePhoto` outputs WebP at about 800 px, uploaded to `photos/{tree_id}/{person_id}/{uuid}.webp`; delete the old file on replace or remove.
 - [ ] Show photos through signed URLs, cached per session; cards, side panel and PNG/SVG export use them.
 - [ ] JSON export inlines photos as data URLs, so the file stays self-contained; JSON import uploads them.
 - [ ] **Verify:** add, replace and remove a photo, then reload and check the other browser; a JSON export and re-import into a new tree keeps the photos; a non-member can't fetch a photo URL.
 
-### Phase 6: Sharing by invite link
+### Phase 5: Sharing by invite link
 - [ ] `ShareDialog`: create an invite link (random token, expires in 7 days), copy it, list current members; the creator can remove members; anyone can leave a tree.
 - [ ] Opening `/?invite=<token>` signs the person in if needed, calls `accept_invite`, and opens the tree.
 - [ ] **Verify:** user B joins by link and can edit; an expired or invalid token shows an error; after B is removed, B's Reload no longer shows the tree.
 
-### Phase 7: Moving off browser storage
+### Phase 6: Moving off browser storage
 - [ ] On first sign-in, if IndexedDB holds a tree (or the old `localStorage` key), offer "Upload this tree to your account" via `remote.ts`; keep the local copy until the upload is confirmed, then remove it.
 - [ ] Remove the IndexedDB tree autosave (`persist.ts` tree functions, `requestPersistence`) and the linked file autosave (`fileSave.ts` and its File menu items). JSON export stays as the backup path.
 - [ ] JSON / GEDCOM import and "Load sample" create a new tree instead of replacing the open one.
 - [ ] Update README.md: no longer backend-free; sign-in, sharing, Supabase setup and `.env.local`.
 - [ ] **Verify:** a browser with an old local tree uploads it intact, including photos; `npm run build` has no references to `fileSave`; `npm test` passes.
 
-### Phase 8: Deploy
+### Phase 7: Deploy
 - [ ] Host the static build (Netlify, Vercel, Cloudflare Pages or GitHub Pages); set the env vars; add the site URL to Supabase Auth's redirect URLs.
 - [ ] Configure Supabase Auth email (custom SMTP if the built-in sender's limits are too low for the family).
 - [ ] Add a short privacy note: what is stored, who can see a tree, how to delete it.
 - [ ] **Verify:** sign in and invite on the deployed site from a phone and a desktop.
 
-### Phase 9: Bundle size
+### Phase 8: Bundle size
 - [ ] The build emits a single 1.76 MB chunk (548 kB gzipped), mostly `elkjs/lib/elk.bundled.js`. Run ELK in a Web Worker (`elk-api` + `elk-worker`) or lazy-load it with dynamic `import()`.
 - [ ] **Verify:** `npm run build` shows no chunk over 500 kB in the main entry; `npm test` still passes; the tree lays out in `npm run dev`.
 
-### Phase 10: Lint (needs approval)
+### Phase 9: Lint (needs approval)
 - [ ] There is no lint script yet. Adding ESLint means new dev dependencies (see constraints).
 - [ ] **Verify:** `npm run build` and `npm run lint` with zero errors.
 
@@ -141,7 +136,7 @@
 - GEDCOM round trip: the underscore tags are ignored by other programs; photos and date qualifiers are lost.
 - Partial dates must keep sorting and displaying correctly at year, month and day precision.
 - Complex families (remarriage, half siblings, co-parents who aren't partners) must lay out without crossings where possible. Add layout tests for any new case.
-- Do not add third-party dependencies without approval. Runtime dependencies are `react`, `react-dom`, `elkjs`, and (approved for Phase 2) `@supabase/supabase-js`.
+- Do not add third-party dependencies without approval. Runtime dependencies are `react`, `react-dom`, `elkjs`, and (approved for Phase 1) `@supabase/supabase-js`. `jsdom` is an approved dev dependency, used only by component tests that opt in with `// @vitest-environment jsdom`.
 - The `FamilyTree` shape is versioned (`version: 1`). A breaking change (such as `photo` → `photoPath`) needs a migration in `normalizeTree` so old JSON exports still import. Schema changes go in a new SQL migration, never by editing an applied one.
 
 ## 5. Known Gaps & Risks
@@ -151,8 +146,7 @@
 - **Undo across members:** undo reverts your own last change by writing the earlier version; if someone else changed that person since, it goes through the version-check dialog.
 - **Privacy:** trees hold names, dates and residences of living people. An invite link works for anyone who has it until it expires; members can export everything.
 - **Supabase dependency:** an outage or pricing change affects every user; JSON export is the escape hatch.
-- **Bundle size:** the main chunk is 1.76 MB (548 kB gzipped), mostly ELK, and `@supabase/supabase-js` adds to it (Phase 9).
-- **Untested code:** `model.ts`, the `store.ts` reducer, `dates.ts` and `PlaceInput` have no tests yet (Phase 1).
-- **No lint:** nothing checks the code beyond the TypeScript build (Phase 10).
+- **Bundle size:** the main chunk is 1.76 MB (548 kB gzipped), mostly ELK, and `@supabase/supabase-js` adds to it (Phase 8).
+- **No lint:** nothing checks the code beyond the TypeScript build (Phase 9).
 - **Photon dependency:** online lookup uses a free public service with no key or service guarantee. It may rate-limit, change or shut down; the app then falls back to suggestions from the tree.
 - **GEDCOM fidelity:** exports drop photos and date qualifiers, and other programs ignore Kinfold's underscore tags, so a round trip through another program can lose gender, partner type, end dates and unlinked people.
